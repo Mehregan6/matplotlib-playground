@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matplotlib Model Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 min-h-screen text-white">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-5xl font-bold text-center mb-2 bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+            Matplotlib Model Visualizer
+        </h1>
+        <p class="text-center text-gray-300 mb-8">Adjust parameters, visualize models, and get Python matplotlib code!</p>
+
+        <!-- Model Selection -->
+        <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 mb-6 border border-purple-500/30">
+            <label class="block text-lg font-semibold mb-3 text-purple-300">Select Model Type:</label>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <button onclick="selectModel('linear')" class="model-btn bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 px-4 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                    Linear
+                </button>
+                <button onclick="selectModel('polynomial')" class="model-btn bg-gradient-to-r from-green-600 to-green-700 hover:from-green-500 hover:to-green-600 px-4 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                    Polynomial
+                </button>
+                <button onclick="selectModel('exponential')" class="model-btn bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 px-4 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                    Exponential
+                </button>
+                <button onclick="selectModel('sine')" class="model-btn bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 px-4 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                    Sine Wave
+                </button>
+                <button onclick="selectModel('logistic')" class="model-btn bg-gradient-to-r from-pink-600 to-pink-700 hover:from-pink-500 hover:to-pink-600 px-4 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                    Logistic
+                </button>
+                <button onclick="selectModel('gaussian')" class="model-btn bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-500 hover:to-cyan-600 px-4 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                    Gaussian
+                </button>
+                <button onclick="selectModel('scatter')" class="model-btn bg-gradient-to-r from-yellow-600 to-yellow-700 hover:from-yellow-500 hover:to-yellow-600 px-4 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                    Scatter Plot
+                </button>
+                <button onclick="selectModel('3d')" class="model-btn bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 px-4 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                    3D Surface
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Left Column: Parameters and Visualization -->
+            <div class="space-y-6">
+                <!-- Parameters Panel -->
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 border border-purple-500/30">
+                    <h2 class="text-2xl font-semibold mb-4 text-purple-300">Model Parameters</h2>
+                    <div id="parametersContainer" class="space-y-4">
+                        <!-- Parameters will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Visualization Area -->
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 border border-purple-500/30">
+                    <h2 class="text-2xl font-semibold mb-4 text-purple-300">Live Preview</h2>
+                    <div id="plotContainer" class="bg-white rounded-lg" style="height: 400px;"></div>
+                </div>
+
+                <!-- Model Info -->
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 border border-purple-500/30">
+                    <h3 class="text-xl font-semibold mb-3 text-purple-300">Model Information</h3>
+                    <div id="modelInfo" class="text-gray-300">
+                        <p>Select a model to see its mathematical formula and description.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Python Code -->
+            <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 border border-purple-500/30">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold text-purple-300">Python Matplotlib Code</h2>
+                    <button onclick="copyCode()" class="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-500 hover:to-green-600 px-4 py-2 rounded-lg font-medium transition-all transform hover:scale-105 text-sm">
+                        📋 Copy Code
+                    </button>
+                </div>
+                <div class="bg-slate-900 rounded-lg p-4 overflow-auto" style="max-height: 800px;">
+                    <pre><code id="pythonCode" class="text-sm text-green-400 font-mono">
+# Select a model and adjust parameters to generate code
+                    </code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentModel = 'linear';
+        let parameters = {};
+
+        const modelConfigs = {
+            linear: {
+                params: {
+                    slope: { min: -5, max: 5, default: 1, step: 0.1, label: 'Slope (m)' },
+                    intercept: { min: -10, max: 10, default: 0, step: 0.5, label: 'Intercept (b)' }
+                },
+                info: '<strong>Linear Model:</strong> y = mx + b<br>A straight line relationship between x and y.',
+                generate: (x, p) => p.slope * x + p.intercept,
+                pythonCode: (p) => `import matplotlib.pyplot as plt
+import numpy as np
+
+# Parameters
+slope = ${p.slope}
+intercept = ${p.intercept}
+
+# Generate data
+x = np.linspace(-10, 10, 200)
+y = slope * x + intercept
+
+# Create plot
+plt.figure(figsize=(10, 6))
+plt.plot(x, y, linewidth=2, color='purple', label=f'y = {slope}x + {intercept}')
+plt.xlabel('x', fontsize=12)
+plt.ylabel('y', fontsize=12)
+plt.title('Linear Model: y = mx + b', fontsize=14, fontweight='bold')
+plt.grid(True, alpha=0.3)
+plt.legend()
+plt.tight_layout()
+plt.show()`
+            },
+            polynomial: {
+                params: {
+                    a: { min: -2, max: 2, default: 1, step: 0.1, label: 'Coefficient a' },
+                    b: { min: -5, max: 5, default: 0, step: 0.1, label: 'Coefficient b' },
+                    c: { min: -10, max: 10, default: 0, step: 0.5, label: 'Coefficient c' }
+                },
+                info: '<strong>Polynomial Model:</strong> y = ax² + bx + c<br>A quadratic curve with parabolic shape.',
+                generate: (x, p) => p.a * x * x + p.b * x + p.c,
+                pythonCode: (p) => `import matplotlib.pyplot as plt
+import numpy as np
+
+# Parameters
+a = ${p.a}
+b = ${p.b}
+c = ${p.c}
+
+# Generate data
+x = np.linspace(-10, 10, 200)
+y = a * x**2 + b * x + c
+
+# Create plot
+plt.figure(figsize=(10, 6))
+plt.plot(x, y, linewidth=2, color='green', label=f'y = {a}x² + {b}x + {c}')
+plt.xlabel('x', fontsize=12)
+plt.ylabel('y', fontsize=12)
+plt.title('Polynomial Model: y = ax² + bx + c', fontsize=14, fontweight='bold')
+plt.grid(True, alpha=0.3)
+plt.legend()
+plt.axhline(y=0, color='k', linestyle='--', alpha=0.3)
+plt.axvline(x=0, color='k', linestyle='--', alpha=0.3)
+plt.tight_layout()
+plt.show()`
+            },
+            exponential: {
+                params: {
+                    a: { min: 0.1, max: 3, default: 1, step: 0.1, label: 'Amplitude (a)' },
+                    b: { min: 0.1, max: 2, default: 0.5, step: 0.1, label: 'Growth Rate (b)' }
+                },
+                info: '<strong>Exponential Model:</strong> y = a · e^(bx)<br>Shows exponential growth or decay.',
+                generate: (x, p) => p.a * Math.exp(p.b * x),
+                pythonCode: (p) => `import matplotlib.pyplot as plt
+import numpy as np
+
+# Parameters
+a = ${p.a}
+b = ${p.b}
+
+# Generate data
+x = np.linspace(-10, 10, 200)
+y = a * np.exp(b * x)
+
+# Create plot
+plt.figure(figsize=(10, 6))
+plt.plot(x, y, linewidth=2, color='orange', label=f'y = {a} · e^({b}x)')
+plt.xlabel('x', fontsize=12)
+plt.ylabel('y', fontsize=12)
+plt.title('Exponential Model: y = a · e^(bx)', fontsize=14, fontweight='bold')
+plt.grid(True, alpha=0.3)
+plt.legend()
+plt.yscale('log')  # Logarithmic scale for better visualization
+plt.tight_layout()
+plt.show()`
+            },
+            sine: {
+                params: {
+                    amplitude: { min: 0.5, max: 5, default: 1, step: 0.1, label: 'Amplitude (A)' },
+                    frequency: { min: 0.1, max: 3, default: 1, step: 0.1, label: 'Frequency (f)' },
+                    phase: { min: 0, max: 6.28, default: 0, step: 0.1, label: 'Phase (φ)' }
+                },
+                info: '<strong>Sine Wave:</strong> y = A · sin(fx + φ)<br>Periodic oscillation used in signal processing.',
+                generate: (x, p) => p.amplitude * Math.sin(p.frequency * x + p.phase),
+                pythonCode: (p) => `import matplotlib.pyplot as plt
+import numpy as np
+
+# Parameters
+amplitude = ${p.amplitude}
+frequency = ${p.frequency}
+phase = ${p.phase}
+
+# Generate data
+x = np.linspace(-10, 10, 500)
+y = amplitude * np.sin(frequency * x + phase)
+
+# Create plot
+plt.figure(figsize=(10, 6))
+plt.plot(x, y, linewidth=2, color='purple', label=f'y = {amplitude} · sin({frequency}x + {phase.toFixed(2)})')
+plt.xlabel('x', fontsize=12)
+plt.ylabel('y', fontsize=12)
+plt.title('Sine Wave Model: y = A · sin(fx + φ)', fontsize=14, fontweight='bold')
+plt.grid(True, alpha=0.3)
+plt.axhline(y=0, color='k', linestyle='--', alpha=0.3)
+plt.legend()
+plt.tight_layout()
+plt.show()`
+            },
+            logistic: {
+                params: {
+                    L: { min: 1, max: 10, default: 5, step: 0.5, label: 'Maximum (L)' },
+                    k: { min: 0.1, max: 2, default: 1, step: 0.1, label: 'Growth Rate (k)' },
+                    x0: { min: -5, max: 5, default: 0, step: 0.5, label: 'Midpoint (x₀)' }
+                },
+                info: '<strong>Logistic Model:</strong> y = L / (1 + e^(-k(x-x₀)))<br>S-shaped curve for population growth and saturation.',
+                generate: (x, p) => p.L / (1 + Math.exp(-p.k * (x - p.x0))),
+                pythonCode: (p) => `import matplotlib.pyplot as plt
+import numpy as np
+
+# Parameters
+L = ${p.L}  # Maximum value
+k = ${p.k}  # Growth rate
+x0 = ${p.x0}  # Midpoint
+
+# Generate data
+x = np.linspace(-10, 10, 200)
+y = L / (1 + np.exp(-k * (x - x0)))
+
+# Create plot
+plt.figure(figsize=(10, 6))
+plt.plot(x, y, linewidth=2, color='pink', label=f'y = {L} / (1 + e^(-{k}(x-{x0})))')
+plt.xlabel('x', fontsize=12)
+plt.ylabel('y', fontsize=12)
+plt.title('Logistic Growth Model', fontsize=14, fontweight='bold')
+plt.grid(True, alpha=0.3)
+plt.axhline(y=L, color='r', linestyle='--', alpha=0.5, label=f'Maximum = {L}')
+plt.axhline(y=L/2, color='b', linestyle='--', alpha=0.5, label=f'Midpoint = {L/2}')
+plt.legend()
+plt.tight_layout()
+plt.show()`
+            },
+            gaussian: {
+                params: {
+                    amplitude: { min: 0.5, max: 5, default: 1, step: 0.1, label: 'Amplitude (A)' },
+                    mean: { min: -5, max: 5, default: 0, step: 0.5, label: 'Mean (μ)' },
+                    sigma: { min: 0.5, max: 3, default: 1, step: 0.1, label: 'Std Dev (σ)' }
+                },
+                info: '<strong>Gaussian (Normal) Distribution:</strong> y = A · e^(-(x-μ)²/(2σ²))<br>Bell curve used in statistics and probability.',
+                generate: (x, p) => p.amplitude * Math.exp(-Math.pow(x - p.mean, 2) / (2 * p.sigma * p.sigma)),
+                pythonCode: (p) => `import matplotlib.pyplot as plt
+import numpy as np
+
+# Parameters
+amplitude = ${p.amplitude}
+mean = ${p.mean}
+sigma = ${p.sigma}
+
+# Generate data
+x = np.linspace(-10, 10, 500)
+y = amplitude * np.exp(-((x - mean)**2) / (2 * sigma**2))
+
+# Create plot
+plt.figure(figsize=(10, 6))
+plt.plot(x, y, linewidth=2, color='cyan', label=f'μ={mean}, σ={sigma}')
+plt.fill_between(x, y, alpha=0.3, color='cyan')
+plt.xlabel('x', fontsize=12)
+plt.ylabel('Probability Density', fontsize=12)
+plt.title('Gaussian (Normal) Distribution', fontsize=14, fontweight='bold')
+plt.grid(True, alpha=0.3)
+plt.axvline(x=mean, color='r', linestyle='--', alpha=0.5, label=f'Mean = {mean}')
+plt.legend()
+plt.tight_layout()
+plt.show()`
+            },
+            scatter: {
+                params: {
+                    points: { min: 10, max: 200, default: 50, step: 10, label: 'Number of Points' },
+                    noise: { min: 0, max: 2, default: 0.5, step: 0.1, label: 'Noise Level' },
+                    slope: { min: -3, max: 3, default: 1, step: 0.1, label: 'Trend Slope' }
+                },
+                info: '<strong>Scatter Plot:</strong> Random data points with linear trend + noise<br>Used for correlation analysis and regression.',
+                generate: null,
+                pythonCode: (p) => `import matplotlib.pyplot as plt
+import numpy as np
+
+# Parameters
+n_points = ${Math.round(p.points)}
+noise_level = ${p.noise}
+slope = ${p.slope}
+
+# Generate random data with trend
+np.random.seed(42)  # For reproducibility
+x = np.random.uniform(-10, 10, n_points)
+y = slope * x + np.random.normal(0, noise_level * 5, n_points)
+
+# Linear regression for trend line
+z = np.polyfit(x, y, 1)
+p_func = np.poly1d(z)
+x_trend = np.linspace(-10, 10, 100)
+
+# Create plot
+plt.figure(figsize=(10, 6))
+plt.scatter(x, y, alpha=0.6, s=50, color='purple', edgecolors='black', linewidth=0.5, label='Data Points')
+plt.plot(x_trend, p_func(x_trend), linewidth=2, color='orange', linestyle='--', label=f'Trend Line: y={z[0]:.2f}x+{z[1]:.2f}')
+plt.xlabel('x', fontsize=12)
+plt.ylabel('y', fontsize=12)
+plt.title('Scatter Plot with Linear Trend', fontsize=14, fontweight='bold')
+plt.grid(True, alpha=0.3)
+plt.legend()
+plt.tight_layout()
+plt.show()`
+            },
+            '3d': {
+                params: {
+                    freq: { min: 0.5, max: 3, default: 1, step: 0.1, label: 'Frequency' },
+                    amplitude: { min: 0.5, max: 3, default: 1, step: 0.1, label: 'Amplitude' }
+                },
+                info: '<strong>3D Surface:</strong> z = A · sin(f·x) · cos(f·y)<br>3D visualization of combined wave patterns.',
+                generate: null,
+                pythonCode: (p) => `import matplotlib.pyplot as plt
+import numpy as np
+from mpl_toolkits.mplot3d import Axes3D
+
+# Parameters
+frequency = ${p.freq}
+amplitude = ${p.amplitude}
+
+# Generate 3D mesh
+x = np.linspace(-5, 5, 50)
+y = np.linspace(-5, 5, 50)
+X, Y = np.meshgrid(x, y)
+Z = amplitude * np.sin(frequency * X) * np.cos(frequency * Y)
+
+# Create 3D plot
+fig = plt.figure(figsize=(12, 8))
+ax = fig.add_subplot(111, projection='3d')
+
+# Surface plot
+surf = ax.plot_surface(X, Y, Z, cmap='viridis', alpha=0.9, 
+                       edgecolor='none', linewidth=0, antialiased=True)
+
+# Labels and title
+ax.set_xlabel('X', fontsize=12)
+ax.set_ylabel('Y', fontsize=12)
+ax.set_zlabel('Z', fontsize=12)
+ax.set_title('3D Surface: z = A·sin(f·x)·cos(f·y)', fontsize=14, fontweight='bold')
+
+# Add colorbar
+fig.colorbar(surf, shrink=0.5, aspect=5)
+
+plt.tight_layout()
+plt.show()`
+            }
+        };
+
+        function selectModel(model) {
+            currentModel = model;
+            initializeParameters();
+            updatePlot();
+            updateModelInfo();
+            updatePythonCode();
+        }
+
+        function initializeParameters() {
+            const config = modelConfigs[currentModel];
+            parameters = {};
+            const container = document.getElementById('parametersContainer');
+            container.innerHTML = '';
+
+            for (const [key, param] of Object.entries(config.params)) {
+                parameters[key] = param.default;
+                
+                const div = document.createElement('div');
+                div.className = 'bg-slate-700/50 p-4 rounded-lg';
+                div.innerHTML = `
+                    <label class="block text-sm font-medium mb-2 text-purple-200">${param.label}</label>
+                    <input type="range" id="${key}" 
+                           min="${param.min}" max="${param.max}" 
+                           value="${param.default}" step="${param.step}"
+                           class="w-full h-2 bg-slate-600 rounded-lg appearance-none cursor-pointer accent-purple-500">
+                    <div class="text-right mt-1 text-sm text-purple-300 font-mono" id="${key}-value">${param.default}</div>
+                `;
+                container.appendChild(div);
+
+                document.getElementById(key).addEventListener('input', (e) => {
+                    parameters[key] = parseFloat(e.target.value);
+                    document.getElementById(`${key}-value`).textContent = e.target.value;
+                    updatePlot();
+                    updatePythonCode();
+                });
+            }
+        }
+
+        function updatePlot() {
+            const config = modelConfigs[currentModel];
+            
+            if (currentModel === 'scatter') {
+                plotScatter();
+            } else if (currentModel === '3d') {
+                plot3D();
+            } else {
+                const xValues = [];
+                const yValues = [];
+                
+                for (let x = -10; x <= 10; x += 0.1) {
+                    xValues.push(x);
+                    yValues.push(config.generate(x, parameters));
+                }
+
+                const trace = {
+                    x: xValues,
+                    y: yValues,
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: '#8b5cf6', width: 3 },
+                    name: currentModel
+                };
+
+                const layout = {
+                    title: { text: `${currentModel.charAt(0).toUpperCase() + currentModel.slice(1)} Model`, font: { size: 20, color: '#e9d5ff' } },
+                    xaxis: { title: 'x', gridcolor: '#374151', color: '#9ca3af' },
+                    yaxis: { title: 'y', gridcolor: '#374151', color: '#9ca3af' },
+                    plot_bgcolor: '#1e293b',
+                    paper_bgcolor: '#1e293b',
+                    font: { color: '#e5e7eb' },
+                    margin: { t: 50, r: 20, b: 50, l: 60 }
+                };
+
+                Plotly.newPlot('plotContainer', [trace], layout, { responsive: true });
+            }
+        }
+
+        function plotScatter() {
+            const n = parameters.points;
+            const xValues = [];
+            const yValues = [];
+            
+            for (let i = 0; i < n; i++) {
+                const x = (Math.random() - 0.5) * 20;
+                const y = parameters.slope * x + (Math.random() - 0.5) * parameters.noise * 10;
+                xValues.push(x);
+                yValues.push(y);
+            }
+
+            const trendX = [-10, 10];
+            const trendY = trendX.map(x => parameters.slope * x);
+
+            const trace1 = {
+                x: xValues,
+                y: yValues,
+                mode: 'markers',
+                type: 'scatter',
+                marker: { color: '#8b5cf6', size: 8, opacity: 0.6 },
+                name: 'Data Points'
+            };
+
+            const trace2 = {
+                x: trendX,
+                y: trendY,
+                mode: 'lines',
+                type: 'scatter',
+                line: { color: '#f59e0b', width: 3 },
+                name: 'Trend Line'
+            };
+
+            const layout = {
+                title: { text: 'Scatter Plot', font: { size: 20, color: '#e9d5ff' } },
+                xaxis: { title: 'x', gridcolor: '#374151', color: '#9ca3af' },
+                yaxis: { title: 'y', gridcolor: '#374151', color: '#9ca3af' },
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#e5e7eb' },
+                margin: { t: 50, r: 20, b: 50, l: 60 }
+            };
+
+            Plotly.newPlot('plotContainer', [trace1, trace2], layout, { responsive: true });
+        }
+
+        function plot3D() {
+            const size = 50;
+            const xValues = [];
+            const yValues = [];
+            const zValues = [];
+
+            for (let i = 0; i < size; i++) {
+                const row = [];
+                for (let j = 0; j < size; j++) {
+                    const x = -5 + (10 * i / size);
+                    const y = -5 + (10 * j / size);
+                    const z = parameters.amplitude * Math.sin(parameters.freq * x) * Math.cos(parameters.freq * y);
+                    row.push(z);
+                }
+                zValues.push(row);
+            }
+
+            for (let i = 0; i < size; i++) {
+                xValues.push(-5 + (10 * i / size));
+                yValues.push(-5 + (10 * i / size));
+            }
+
+            const trace = {
+                x: xValues,
+                y: yValues,
+                z: zValues,
+                type: 'surface',
+                colorscale: 'Viridis'
+            };
+
+            const layout = {
+                title: { text: '3D Surface', font: { size: 20, color: '#e9d5ff' } },
+                scene: {
+                    xaxis: { title: 'x', gridcolor: '#374151', color: '#9ca3af' },
+                    yaxis: { title: 'y', gridcolor: '#374151', color: '#9ca3af' },
+                    zaxis: { title: 'z', gridcolor: '#374151', color: '#9ca3af' },
+                    bgcolor: '#1e293b'
+                },
+                paper_bgcolor: '#1e293b',
+                font: { color: '#e5e7eb' },
+                margin: { t: 50, r: 20, b: 50, l: 60 }
+            };
+
+            Plotly.newPlot('plotContainer', [trace], layout, { responsive: true });
+        }
+
+        function updateModelInfo() {
+            document.getElementById('modelInfo').innerHTML = modelConfigs[currentModel].info;
+        }
+
+        function updatePythonCode() {
+            const config = modelConfigs[currentModel];
+            const code = config.pythonCode(parameters);
+            document.getElementById('pythonCode').textContent = code;
+        }
+
+        function copyCode() {
+            const code = document.getElementById('pythonCode').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                // Visual feedback
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✅ Copied!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        // Initialize with linear model
+        selectModel('linear');
+    </script>
+</body>
+</html>
